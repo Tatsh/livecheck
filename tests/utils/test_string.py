@@ -214,6 +214,11 @@ def test_is_sha_short_sha_in_url() -> None:
     assert is_sha(url) == 7
 
 
+def test_is_sha_date_tag_archive_is_not_a_sha() -> None:
+    url = '/owner/repo/archive/refs/tags/20260101.tar.gz'
+    assert is_sha(url) == 0
+
+
 def test_is_sha_no_sha_in_url() -> None:
     url = 'https://example.com/commit/notasha'
     assert is_sha(url) == 0

@@ -51,6 +51,9 @@ def is_sha(url: str) -> Literal[40, 7, 0]:
     int
         Returns ``7`` if it's a short SHA, ``40`` if it's a full SHA, ``0`` otherwise.
     """
+    # An archive under refs/tags names a tag, even one that starts with hex digits (20260101).
+    if '/refs/tags/' in url:
+        return 0
     last_part = urlparse(url).path.rsplit('/', 1)[-1] if '/' in url else url
 
     if re.match(r'^[0-9a-f]{40}', last_part):
