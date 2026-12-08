@@ -216,6 +216,11 @@ def test_remove_native_crates_removes_empty_use_groups(dependencies: str) -> Non
     '$(pypi_sdist_url "${PN}")',
     '$(pypi_sdist_url "$(get_name)")',
     '${SOURCE_URI:-"https://example.com/${P}.tar.gz"}',
+    '$(printf \'%s\' "${P}")',
+    '\\"https://example.com/${P}.tar.gz\\"',
+    '`get_source_uri`',
+    'https://example.com/${PN}-$((PV + (1))).tar.gz',
+    "\nSRC_URI='https://example.com/${P}.tar.gz'",
 ])
 def test_remove_native_crates_preserves_shell_expressions(expression: str) -> None:
     content = f'SRC_URI="{expression}\nhttps://example.com/${{P}}-crates.tar.xz"\n'

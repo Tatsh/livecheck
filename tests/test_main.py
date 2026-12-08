@@ -2995,6 +2995,33 @@ async def test_get_props_reports_stalled_package(mocker: MockerFixture, fake_rep
 
 
 @pytest.mark.asyncio
+async def test_get_props_watchdog_ignores_finished_checks(mocker: MockerFixture, fake_repo: Path,
+                                                          mock_settings2: Mock) -> None:
+    async def _yielding_src_uri(*_: Any, **__: Any) -> tuple[str, ...]:
+        await asyncio.sleep(0)
+        return ()
+
+    mocker.patch('livecheck.main.STALL_REPORT_INTERVAL', 0)
+    mocker.patch('livecheck.main.get_highest_matches', return_value=['cat/pkg-1.0.0'])
+    mocker.patch('livecheck.main.catpkg_catpkgsplit',
+                 return_value=('cat/pkg', 'cat', 'pkg', '1.0.0'))
+    mocker.patch('livecheck.main.get_src_uris', side_effect=_yielding_src_uri)
+    mocker.patch('livecheck.main.get_egit_repo', return_value=('', ''))
+    mocker.patch('livecheck.main.get_aux', new_callable=mocker.AsyncMock, return_value=[''])
+    mocker.patch('livecheck.main.parse_url', return_value=('', '', '', ''))
+    mocker.patch('livecheck.main.parse_metadata', return_value=('', '', '', ''))
+    mocker.patch('livecheck.main.get_latest_repology', return_value='')
+    mocker.patch('livecheck.main.get_latest_directory_package', return_value=('', ''))
+    mock_log = mocker.patch('livecheck.main.log')
+    assert await get_props(search_dir=fake_repo,
+                           repo_root=fake_repo,
+                           settings=mock_settings2,
+                           names=['cat/pkg'],
+                           exclude=[]) == []
+    assert all(call.args[1] == 1 for call in mock_log.warning.call_args_list)
+
+
+@pytest.mark.asyncio
 async def test_get_props_logs_progress_when_enabled(mocker: MockerFixture, fake_repo: Path,
                                                     mock_settings2: Mock) -> None:
     mock_settings2.progress_flag = True
