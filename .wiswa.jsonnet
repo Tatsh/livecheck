@@ -74,6 +74,13 @@ local utils = import 'utils.libjsonnet';
   },
   security_policy_supported_versions: { '0.2.x': ':white_check_mark:' },
   sphinx_fail_on_warning: false,
+  docs_conf+: {
+    config+: {
+      // sphinx_immaterial links module-level TypeVar annotations as type parameters, which only
+      // resolve for PEP 695 functions (Python 3.12+).
+      suppress_warnings: ['ref.param'],
+    },
+  },
   // Common
   authors+: [
     {

@@ -10,6 +10,11 @@ def assert_not_none(x: T | None) -> T:  # pragma: no cover
     """
     Assert that the value is not None.
 
+    Parameters
+    ----------
+    x : T | None
+        The value to check.
+
     Returns
     -------
     T

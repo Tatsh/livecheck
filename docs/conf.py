@@ -87,3 +87,4 @@ intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),
     'typing-extensions': ('https://typing-extensions.readthedocs.io/en/latest/', None)
 }
+suppress_warnings = ['ref.param']
