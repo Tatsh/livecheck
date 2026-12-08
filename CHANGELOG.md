@@ -10,16 +10,18 @@ and this project adheres to
 
 ## [unreleased]
 
+## [0.3.0] - 2026-12-08
+
 ### Added
 
 - Added `crates_mode` to select native Gentoo crate downloads or dependency archives. Native mode
   updates `CRATES` from `Cargo.lock` and uses `CARGO_CRATE_URIS`; archive mode remains the default.
 - Added a list form of `nodejs_path` to run the package manager in further directories, relative to
-  the first entry, such as an independent pnpm workspace with a separate lockfile. Their
-  `node_modules` directories go into the same archive.
+  the first entry, such as an independent pnpm workspace with a separate lockfile. The
+  `node_modules` directories of every install go into the same archive.
 - Added `archive_mode` with the `lockfile` mode for the dependency archives of Composer, crates, Go
   modules, Maven, Node.js, and NuGet. Each archive is named after a digest of its dependencies, and
-  a new version with the same digest reuses the archive of a previous one instead of building
+  a new version with the same digest reuses the archive of a previous version instead of building
   another. The Node.js digest covers the lockfiles and package manager settings, and the digest of
   the other archives covers the downloaded files.
 
@@ -33,18 +35,19 @@ and this project adheres to
   user.
 - The `node_modules` archive is not written when it includes a symbolic link to a path outside of
   the archive.
-
 - When the branch resolved for a GitHub release is the release series of the new version (for
   example `2.10` for `2.10.4`), `EGIT_BRANCH` is written as `$(ver_cut 1-2)` instead of the branch
   number. Ebuilds older than EAPI 7 receive the literal branch name. `EGIT_BRANCH` values with a
   `$(ver_cut ...)` expression are resolved when the ebuild is read.
 - Archive crate mode accepts Git dependencies in `Cargo.lock` (for example the upstream forks that
-  `sys-apps/pnpm` depends on), which `cargo vendor` adds to the archive. Previously the update
-  aborted with `Unsupported crate source`. Native mode still rejects them, because `CRATES` cannot
-  express a Git source.
+  `sys-apps/pnpm` depends on). `cargo vendor` adds them to the archive. Previously the update
+  aborted with `Unsupported crate source`. Native mode still rejects Git dependencies, because
+  `CRATES` cannot express a Git source.
 
 ### Fixed
 
+- With `--git` and more than one parallel update, `pkgdev commit` committed changes staged by
+  other updates in the shared Git index. Updates now run one at a time with `--git`.
 - A package with both `composer` and `gomodule` is reported as an error and is not updated. The
   archives of both end in `-vendor.tar.xz`, and the second overwrote the first.
 - `EGIT_COMMIT` was not updated in git-r3 ebuilds that point at the repository under check without
@@ -63,16 +66,17 @@ and this project adheres to
   patch downloaded from a release of another repository (for example `inquirerpy-0.3.4-*.patch.xz`
   from an overlay assets release) made its release tag appear as a newer package version.
 - A canary build (for example `2.6.1-canary.20261102.3` on npm) was reported as the stable version
-  `2.6.1`, and the update failed because that file does not exist. The `canary` suffix is now
+  `2.6.1`, and the update failed because the `2.6.1` file does not exist. The `canary` suffix is now
   read as a development version (`2.6.1_pre202611023`). It is offered only with `--development`
   or for a package with `development` set.
-- After a failed automatic update, the previous ebuild was restored under its own name with the
+- After a failed automatic update, the previous ebuild was restored under its name with the
   content written for the new version (for example without the `node_modules` archive in
   `SRC_URI`). The previous content is now restored as well. A failed automatic update also makes
   livecheck exit with status 1.
 - For a `SRC_URI` that downloads from a GitHub release, a tag without a published release (for
   example `v1.22.0` of `app-metrics/alloy-bin` while only `v1.22.0-rc.0` was published) was
-  reported as the new version, and its download did not exist. Such a tag is now skipped.
+  reported as the new version, and its download did not exist. A tag without a published release
+  is now skipped.
 - With a `*_path` option (for example `gomodule_path`), the first directory ending with the suffix
   was used even without the file the tool needs (`go.mod`, `package.json`, `Cargo.lock`, and
   others). In `app-metrics/alloy`, `/collector` also matched three
@@ -82,7 +86,7 @@ and this project adheres to
   release branch of an ebuild that also serves as the live template) was not detected. Each update
   added a second `SRC_URI+=" ${CARGO_CRATE_URIS}"` after `inherit`, although the ebuild already
   appended `${CARGO_CRATE_URIS}` in the release branch. Indented assignments are now detected, and
-  a crate line added after one uses its indentation.
+  a crate line added after an indented assignment uses the same indentation.
 
 ### Removed
 
@@ -476,7 +480,8 @@ and this project adheres to
 
 - When multiple ebuilds are in the same directory, only the latest one will be considered for updating.
 
-[unreleased]: https://github.com/Tatsh/livecheck/compare/v0.2.8...HEAD
+[unreleased]: https://github.com/Tatsh/livecheck/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Tatsh/livecheck/compare/v0.2.8...v0.3.0
 [0.2.8]: https://github.com/Tatsh/livecheck/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/Tatsh/livecheck/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/Tatsh/livecheck/compare/v0.2.5...v0.2.6

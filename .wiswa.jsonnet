@@ -6,7 +6,7 @@ local utils = import 'utils.libjsonnet';
   description: 'Tool to update ebuilds.',
   keywords: ['command line', 'ebuild', 'gentoo', 'portage'],
   project_name: 'livecheck',
-  version: '0.2.8',
+  version: '0.3.0',
   want_main: true,
   want_flatpak: false,
   want_snap: false,
@@ -72,7 +72,7 @@ local utils = import 'utils.libjsonnet';
       },
     },
   },
-  security_policy_supported_versions: { '0.2.x': ':white_check_mark:' },
+  security_policy_supported_versions: { '0.3.x': ':white_check_mark:' },
   sphinx_fail_on_warning: false,
   docs_conf+: {
     config+: {
