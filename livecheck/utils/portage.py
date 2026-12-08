@@ -467,6 +467,11 @@ def normalize_version(ver: str) -> str:
     if not (main := main.rstrip('.')):
         return ver
 
+    # A second counter after a pre-release number, as in ``1.0.0-rc.3.2``, revises that
+    # pre-release instead of extending its number.
+    if m := re.fullmatch(r'([-_. ]*(?i:a|alpha|b|beta|rc)[-_. ]*\d+)[-_.](\d+)', suf):
+        return f'{normalize_version(f"{ver[:i]}{m.group(1)}")}_p{m.group(2)}'
+
     # PEP 440 writes the pre-release counter straight after the release segment, as in
     # ``0.65b0``, and PyPI serves the files under that spelling, so its explicit zero is kept.
     pep440_counter = 0 < i < len(ver) and ver[i - 1].isdigit() and ver[i].isalpha()
