@@ -158,6 +158,7 @@ __all__ = ('STALL_REPORT_INTERVAL', 'HookError', 'UpdateError', 'main')
 _EAPI_ASSIGNMENT = re.compile(r'^EAPI=["\']?(\d+)', re.MULTILINE)
 _EGIT_BRANCH_ASSIGNMENT = re.compile(r'^EGIT_BRANCH=(["\'])?(.*)\1')
 _EGIT_COMMIT_ASSIGNMENT = re.compile(r'^EGIT_COMMIT=["\']?([a-f0-9]{40})', re.MULTILINE)
+_ARCHIVE_URL = re.compile(r'/(?:-/)?(?:archive|tarball|zipball|releases/download|get)/')
 _EGIT_REPO_URI_ASSIGNMENT = re.compile(r'^EGIT_REPO_URI=(["\'])?(.*)\1')
 _LEADING_NUMERIC = re.compile(r'\d+(?:\.\d+)*')
 _REVISION_SUFFIX = re.compile(r'-r\d+$')
@@ -878,6 +879,10 @@ def _sha_for_repo(content: str, url: str) -> str | None:
     for match in re.finditer(r'(?:mirror\+)?https?://\S+', content):
         candidate = match.group(0).rstrip('"\'')
         if _repo_key(candidate) != wanted:
+            continue
+        # Only a source archive can pin by tag. A homepage or tree URL pins nothing, and the commit
+        # may live in a variable used by a SRC_URI this function cannot match.
+        if not _ARCHIVE_URL.search(candidate):
             continue
         found = True
         if sha := re.search(r'\b([a-f0-9]{40})\b', candidate):

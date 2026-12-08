@@ -5050,6 +5050,17 @@ def test_get_old_sha_named_preferred_over_bare(tmp_path: Path) -> None:
           'dddddddddddddddddddddddddddddddddddddddd.tar.gz"\n'
           'SHA="eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"\n'), 'https://github.com/owner/repo',
          'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'),
+        # Only the homepage names the repository, so the named variable is used.
+        (('EAPI=8\n'
+          'HOMEPAGE="https://github.com/owner/repo"\n'
+          'LIBRETRO_COMMIT_SHA="1111111111111111111111111111111111111111"\n'),
+         'https://github.com/owner/repo', '1111111111111111111111111111111111111111'),
+        # The SRC_URI spells the repository with a variable the URL match cannot expand.
+        (('EAPI=8\n'
+          'HOMEPAGE="https://github.com/owner/Repo"\n'
+          'SHA="2222222222222222222222222222222222222222"\n'
+          'SRC_URI="https://github.com/owner/${MY_PN}/archive/${SHA}.tar.gz"\n'),
+         'https://github.com/owner/Repo', '2222222222222222222222222222222222222222'),
         # The URL does not name a repository, so the named variable is used.
         (('EAPI=8\n'
           'SRC_URI="https://github.com/owner/repo/archive/refs/tags/${PV}.tar.gz"\n'
