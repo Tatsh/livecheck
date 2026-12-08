@@ -14,6 +14,7 @@ import asyncio
 import logging
 import os
 import re
+import sys
 
 from anyio import Path as AnyioPath
 from bascom import setup_logging
@@ -1587,8 +1588,10 @@ def main(working_dir: Path,
          progress: bool = False,
          package_manager: str = 'npm') -> None:
     """Update ebuilds to their latest versions."""  # ruff:ignore[docstring-missing-exception]
+    # Colour only a terminal; a pipe or log file gets plain text.
     setup_logging(debug=debug,
                   log_colors={'INFO': 'green'},
+                  no_color=not sys.stderr.isatty(),
                   loggers={
                       'livecheck': {},
                       'niquests': {},

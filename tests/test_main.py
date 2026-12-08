@@ -4567,6 +4567,7 @@ def test_main_calls_get_props_and_do_main(mocker: MockerFixture, runner: CliRunn
     assert result.exit_code == 0
     mock_setup_logging.assert_called_once()
     assert mock_setup_logging.call_args.kwargs.get('debug') is False
+    assert mock_setup_logging.call_args.kwargs.get('no_color') is True
     assert mock_do_main.call_count == 2
     mock_do_main.assert_any_call(cat='cat',
                                  pkg='pkg',
