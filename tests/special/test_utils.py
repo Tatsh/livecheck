@@ -99,7 +99,14 @@ def test_get_archive_extension(filename: str, expected: str, mocker: MockerFixtu
         # Keep commands that end with the remove string
         ('\tif has ${P}-vendor.tar.xz ${A}; then\n\t\tunpack ${P}-vendor.tar.xz\n\tfi\n',
          '-vendor.tar.xz',
-         '\tif has ${P}-vendor.tar.xz ${A}; then\n\t\tunpack ${P}-vendor.tar.xz\n\tfi\n')
+         '\tif has ${P}-vendor.tar.xz ${A}; then\n\t\tunpack ${P}-vendor.tar.xz\n\tfi\n'),
+        # Keep assignments to other variables
+        ('VENDOR_ARCHIVE=${P}-vendor.tar.xz\n', '-vendor.tar.xz',
+         'VENDOR_ARCHIVE=${P}-vendor.tar.xz\n'),
+        ('VENDOR_URI+="https://example.com/foo-vendor.tar.xz"\n', '-vendor.tar.xz',
+         'VENDOR_URI+="https://example.com/foo-vendor.tar.xz"\n'),
+        # Remove an entry with a query
+        ('\thttps://example.com/get?file=foo-vendor.tar.xz\n', '-vendor.tar.xz', '')
     ])
 def test_remove_url_ebuild(ebuild: str, remove: str, expected: str) -> None:
     result = remove_url_ebuild(ebuild, remove)
