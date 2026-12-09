@@ -10,6 +10,15 @@ and this project adheres to
 
 ## [unreleased]
 
+### Fixed
+
+- Removing a dependency archive from `SRC_URI` also removed any other line that ended with its
+  name, such as `unpack ${P}-vendor.tar.xz` inside `if has ${P}-vendor.tar.xz ${A}`. The ebuild
+  was left with an empty `if` block and could not be sourced (for example `dev-php/composer`
+  2.11.4). Only `SRC_URI` entries are removed now.
+- When Portage could not source the new ebuild, the digest raised an exception that stopped the
+  update and left the new ebuild in place. The digest now fails and the previous ebuild is restored.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added

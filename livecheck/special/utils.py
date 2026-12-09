@@ -101,14 +101,18 @@ def get_project_path(package_name: str) -> Path:
 
 def remove_url_ebuild(ebuild: str, remove: str) -> str:
     """
-    Remove lines that reference a given URL fragment from ebuild content.
+    Remove the ``SRC_URI`` entries that end with a given suffix from ebuild content.
+
+    An entry is a line that holds a single URI, optionally renamed with ``->``, alone or as the
+    whole value assigned to ``SRC_URI``. A command such as ``unpack`` is kept even when it ends with
+    the suffix.
 
     Parameters
     ----------
     ebuild : str
         Full ebuild file text.
     remove : str
-        Substring identifying URLs to strip.
+        Suffix identifying the entries to strip.
 
     Returns
     -------
@@ -123,11 +127,13 @@ def remove_url_ebuild(ebuild: str, remove: str) -> str:
         if not stripped_line or stripped_line.startswith('#'):
             filtered_lines.append(original_line)
             continue
-        if remove in stripped_line and stripped_line.strip(' "\'').endswith(remove):
-            if (stripped_line.endswith(('"', "'"))
-                    and (stripped_line.count('"') == 1 or stripped_line.count("'") == 1)):
-                filtered_lines.append(stripped_line[-1])
-            continue
+        value = stripped_line.removeprefix('SRC_URI+=').removeprefix('SRC_URI=').strip(' "\'')
+        match value.split():
+            case [uri] | [_, '->', uri] if uri.endswith(remove):
+                if (stripped_line.endswith(('"', "'"))
+                        and (stripped_line.count('"') == 1 or stripped_line.count("'") == 1)):
+                    filtered_lines.append(stripped_line[-1])
+                continue
         filtered_lines.append(original_line)
     return '\n'.join(filtered_lines)
 

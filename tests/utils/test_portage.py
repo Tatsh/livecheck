@@ -645,6 +645,13 @@ def test_digest_ebuild_basic(
     assert result is expected
 
 
+def test_digest_ebuild_portage_exception(mocker: MockerFixture) -> None:
+    mock_portage = mocker.patch('livecheck.utils.portage.portage')
+    mock_portage.doebuild.side_effect = exception.CorruptionKeyError('cat/pkg-1.0')
+
+    assert digest_ebuild('/path/to/foo.ebuild') is False
+
+
 def test_digest_ebuild_quiets_fetch_commands(mocker: MockerFixture) -> None:
     commands = {
         'FETCHCOMMAND': 'wget -t 3 -O "${DISTDIR}/${FILE}" "${URI}"',
