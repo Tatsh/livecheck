@@ -602,8 +602,26 @@ def fetch_ebuild(ebuild_path: str) -> bool:
 
 
 def digest_ebuild(ebuild_path: str) -> bool:
+    """
+    Perform ``ebuild digest`` operation.
+
+    Parameters
+    ----------
+    ebuild_path : str
+        Path to the ebuild file.
+
+    Returns
+    -------
+    bool
+        ``True`` if the digest succeeded. ``False`` also when Portage cannot source the ebuild.
+    """
     settings = _doebuild_settings()
-    return bool(portage.doebuild(ebuild_path, 'digest', settings=settings, tree='porttree') == 0)
+    try:
+        returncode = portage.doebuild(ebuild_path, 'digest', settings=settings, tree='porttree')
+    except exception.PortageException:
+        log.exception('Portage could not digest `%s`.', ebuild_path)
+        return False
+    return bool(returncode == 0)
 
 
 def unpack_ebuild(ebuild_path: str) -> str:

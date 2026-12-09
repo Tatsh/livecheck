@@ -91,7 +91,15 @@ def test_get_archive_extension(filename: str, expected: str, mocker: MockerFixtu
         ('https://example.com/foo.tar.gz\n', '.tar.gz', ''),
         # Keep line if remove string is in the middle
         ('SRC_URI="https://example.com/foo.tar.gz.zip"\n', '.tar.gz',
-         'SRC_URI="https://example.com/foo.tar.gz.zip"\n')
+         'SRC_URI="https://example.com/foo.tar.gz.zip"\n'),
+        # Remove an appended entry
+        ('SRC_URI+=" https://example.com/foo-vendor.tar.xz"\n', '-vendor.tar.xz', ''),
+        # Remove a renamed entry and keep the closing quote
+        ('\thttps://example.com/deps.tar.xz -> foo-deps.tar.xz"\n', '-deps.tar.xz', '"\n'),
+        # Keep commands that end with the remove string
+        ('\tif has ${P}-vendor.tar.xz ${A}; then\n\t\tunpack ${P}-vendor.tar.xz\n\tfi\n',
+         '-vendor.tar.xz',
+         '\tif has ${P}-vendor.tar.xz ${A}; then\n\t\tunpack ${P}-vendor.tar.xz\n\tfi\n')
     ])
 def test_remove_url_ebuild(ebuild: str, remove: str, expected: str) -> None:
     result = remove_url_ebuild(ebuild, remove)
