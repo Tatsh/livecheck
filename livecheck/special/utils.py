@@ -35,6 +35,7 @@ Number of hexadecimal digits of the dependency digest in the name of an archive.
 """
 _ARCHIVE_DIGEST_RE = re.compile(rf'-([0-9a-f]{{{DIGEST_LENGTH}}})(-[a-z_]+\.tar\.xz)')
 _ARCHIVE_NAME_RE = re.compile(r'(?<=/)[^/\s"\']*(-[a-z_]+\.tar\.xz)')
+_ASSIGNMENT_RE = re.compile(r'(?P<name>[A-Za-z_][A-Za-z0-9_]*)\+?=')
 
 
 def get_archive_digest(ebuild_content: str, extension: str) -> str | None:
@@ -104,8 +105,8 @@ def remove_url_ebuild(ebuild: str, remove: str) -> str:
     Remove the ``SRC_URI`` entries that end with a given suffix from ebuild content.
 
     An entry is a line that holds a single URI, optionally renamed with ``->``, alone or as the
-    whole value assigned to ``SRC_URI``. A command such as ``unpack`` is kept even when it ends with
-    the suffix.
+    whole value assigned to ``SRC_URI``. A command such as ``unpack`` and an assignment to another
+    variable are kept even when they end with the suffix.
 
     Parameters
     ----------
@@ -127,8 +128,13 @@ def remove_url_ebuild(ebuild: str, remove: str) -> str:
         if not stripped_line or stripped_line.startswith('#'):
             filtered_lines.append(original_line)
             continue
-        value = stripped_line.removeprefix('SRC_URI+=').removeprefix('SRC_URI=').strip(' "\'')
-        match value.split():
+        value = stripped_line
+        if assignment := _ASSIGNMENT_RE.match(value):
+            if assignment['name'] != 'SRC_URI':
+                filtered_lines.append(original_line)
+                continue
+            value = value[assignment.end():]
+        match value.strip(' "\'').split():
             case [uri] | [_, '->', uri] if uri.endswith(remove):
                 if (stripped_line.endswith(('"', "'"))
                         and (stripped_line.count('"') == 1 or stripped_line.count("'") == 1)):
