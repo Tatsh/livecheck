@@ -50,12 +50,20 @@ async def update_gomodule_ebuild(ebuild: str,
                                  *,
                                  archive_mode: Literal['lockfile', 'version'] = 'version',
                                  dist_settings: DistGitHubSettings | None = None,
+                                 ignore_errors: bool = False,
                                  previous_digest: str | None = None) -> str | None:
     """
     Update a Go module-based ebuild.
 
     In ``lockfile`` mode the vendor archive is named after a digest of the vendored files, and its
     member paths are relative to the directory of ``go.mod``.
+
+    ``go mod vendor`` resolves the ``//go:embed`` patterns of every vendored package under every
+    build tag. A pattern for files that the ebuild generates, such as a web interface built in
+    ``src_compile``, does not match any file in the unpacked sources, and the command stops. With
+    ``ignore_errors`` the command runs with ``-e``, reports the errors, and writes ``vendor``. An
+    error that omits a package from ``vendor``, such as an import from a module that is not
+    required, is reported in the same way, and the ebuild then fails to build.
 
     Parameters
     ----------
@@ -69,6 +77,8 @@ async def update_gomodule_ebuild(ebuild: str,
         Whether the archive is named after the package version or after the dependency digest.
     dist_settings : DistGitHubSettings | None
         Optional GitHub release destination for the produced archive.
+    ignore_errors : bool
+        Run ``go mod vendor -e``, building the archive despite errors loading packages.
     previous_digest : str | None
         Dependency digest of the archive that the previous version uses, if any.
 
@@ -92,7 +102,11 @@ async def update_gomodule_ebuild(ebuild: str,
         logger.error('go executable not found in PATH')
         return None
     try:
-        proc = await asyncio.create_subprocess_exec(go_exe, 'mod', 'vendor', cwd=go_mod_path)
+        proc = await asyncio.create_subprocess_exec(go_exe,
+                                                    'mod',
+                                                    'vendor',
+                                                    *(('-e',) if ignore_errors else ()),
+                                                    cwd=go_mod_path)
         returncode = await proc.wait()
         if returncode != 0:
             logger.error("Error running 'go mod vendor'.")

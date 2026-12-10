@@ -60,6 +60,25 @@ async def test_update_gomodule_ebuild_success(mocker: MockerFixture) -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(('ignore_errors', 'flags'), [(False, ()), (True, ('-e',))])
+async def test_update_gomodule_ebuild_vendor_command(mocker: MockerFixture, *, ignore_errors: bool,
+                                                     flags: tuple[str, ...]) -> None:
+    mocker.patch('livecheck.special.gomodule.search_ebuild',
+                 new_callable=AsyncMock,
+                 return_value=('/some/path', '/tmp/dir'))
+    mocker.patch('livecheck.special.gomodule.which', return_value='/usr/bin/go')
+    mock_proc = mocker.MagicMock()
+    mock_proc.wait = AsyncMock(return_value=0)
+    mock_create = mocker.patch('livecheck.special.gomodule.asyncio.create_subprocess_exec',
+                               new_callable=AsyncMock,
+                               return_value=mock_proc)
+    mock_build = mocker.patch('livecheck.special.gomodule.build_compress', new_callable=AsyncMock)
+    await update_gomodule_ebuild('ebuild', '/some/path', {}, ignore_errors=ignore_errors)
+    mock_create.assert_called_once_with('/usr/bin/go', 'mod', 'vendor', *flags, cwd='/some/path')
+    mock_build.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_update_gomodule_ebuild_skips_when_archive_uploaded(mocker: MockerFixture) -> None:
     mocker.patch('livecheck.special.gomodule.dist_archive_already_uploaded',
                  new_callable=AsyncMock,

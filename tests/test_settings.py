@@ -38,6 +38,7 @@ def test_livecheck_settings_defaults() -> None:
     assert isinstance(s.yarn_packages, dict)
     assert isinstance(s.jetbrains_packages, dict)
     assert isinstance(s.keep_old, dict)
+    assert isinstance(s.gomodule_ignore_errors, dict)
     assert isinstance(s.gomodule_packages, dict)
     assert isinstance(s.gomodule_path, dict)
     assert isinstance(s.nodejs_packages, dict)
@@ -258,6 +259,7 @@ def test_gather_settings_handles_various_fields(tmp_path: Path) -> None:
         'jetbrains': True,
         'keep_old': True,
         'gomodule': True,
+        'gomodule_ignore_errors': True,
         'gomodule_path': 'mod/path',
         'nodejs': True,
         'nodejs_path': ['node/path', 'mobile', 'docs/site'],
@@ -291,6 +293,7 @@ def test_gather_settings_handles_various_fields(tmp_path: Path) -> None:
     assert result.dist_github_releases['cat/pkg'] == 'dist'
     assert result.jetbrains_packages['cat/pkg'] is True
     assert result.keep_old['cat/pkg'] is True
+    assert result.gomodule_ignore_errors['cat/pkg'] is True
     assert result.gomodule_packages['cat/pkg'] is True
     assert result.gomodule_path['cat/pkg'] == 'mod/path'
     assert result.nodejs_packages['cat/pkg'] is True
@@ -467,6 +470,7 @@ def test_gather_settings_gomodule_without_gomodule_path(tmp_path: Path,
     assert result.gomodule_packages['cat/pkg'] is True
     # Should default to empty string if gomodule_path is missing
     assert not result.gomodule_path['cat/pkg']
+    assert 'cat/pkg' not in result.gomodule_ignore_errors
     logger.error.assert_not_called()
 
 

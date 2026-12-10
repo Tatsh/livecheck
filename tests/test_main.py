@@ -363,6 +363,7 @@ def mock_settings(mocker: MockerFixture) -> Any:
     settings.dotnet_projects = set()
     settings.git_flag = False
     settings.go_sum_uri = set()
+    settings.gomodule_ignore_errors = {}
     settings.gomodule_packages = set()
     settings.jetbrains_packages = set()
     settings.keep_old = {}
@@ -1339,9 +1340,12 @@ async def test_resolved_executable_raises_when_missing(mocker: MockerFixture, mo
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('ecosystem', ['gomodule', 'crates'])
+@pytest.mark.parametrize(('ecosystem', 'extra_kwargs'), [('gomodule', {
+    'ignore_errors': True
+}), ('crates', {})])
 async def test_do_main_dependency_archive_packages(mocker: MockerFixture, tmp_path: Path,
-                                                   mock_settings: Mock, ecosystem: str) -> None:
+                                                   mock_settings: Mock, ecosystem: str,
+                                                   extra_kwargs: dict[str, bool]) -> None:
     cat = 'cat'
     pkg = 'pkg'
     ebuild_version = '1.0.0'
@@ -1356,6 +1360,7 @@ async def test_do_main_dependency_archive_packages(mocker: MockerFixture, tmp_pa
     ebuild_path.parent.mkdir(parents=True)
     ebuild_path.write_text('SHA="1234567"\n', encoding='utf-8')
     mock_settings.auto_update_flag = True
+    mock_settings.gomodule_ignore_errors = {cp: True}
     setattr(mock_settings, f'{ecosystem}_packages', {cp: True})
     mocker.patch('livecheck.main.get_old_sha', return_value='1234567')
     mocker.patch('livecheck.main.replace_date_in_ebuild', side_effect=lambda v, _, __: v)
@@ -1397,7 +1402,8 @@ async def test_do_main_dependency_archive_packages(mocker: MockerFixture, tmp_pa
         mocker.ANY, {},
         archive_mode='version',
         dist_settings=mocker.ANY,
-        previous_digest=None)
+        previous_digest=None,
+        **extra_kwargs)
     mock_write.assert_called_once_with('abcdef1', encoding='utf-8')
 
 

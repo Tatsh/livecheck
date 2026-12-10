@@ -39,6 +39,11 @@ class LivecheckSettings:
     yarn_packages: dict[str, set[str]] = field(default_factory=dict)
     jetbrains_packages: dict[str, bool] = field(default_factory=dict)
     keep_old: dict[str, bool] = field(default_factory=dict)
+    gomodule_ignore_errors: dict[str, bool] = field(default_factory=dict)
+    """
+    Dictionary of catpkg to whether ``go mod vendor`` runs with ``-e`` and builds the vendor
+    archive despite errors loading packages.
+    """
     gomodule_packages: dict[str, bool] = field(default_factory=dict)
     gomodule_path: dict[str, str] = field(default_factory=dict)
     nodejs_packages: dict[str, bool] = field(default_factory=dict)

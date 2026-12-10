@@ -164,6 +164,9 @@ def _apply_vendor(settings: LivecheckSettings, parsed: Mapping[str, Any], catpkg
         if parsed.get('gomodule_path'):
             check_instance(parsed['gomodule_path'], 'gomodule_path', 'string', path)
             settings.gomodule_path[catpkg] = parsed['gomodule_path']
+        if 'gomodule_ignore_errors' in parsed:
+            check_instance(parsed['gomodule_ignore_errors'], 'gomodule_ignore_errors', 'bool', path)
+            settings.gomodule_ignore_errors[catpkg] = parsed['gomodule_ignore_errors']
     if 'nodejs' in parsed:
         _apply_nodejs(settings, parsed, catpkg, path)
     if 'composer' in parsed:

@@ -1399,6 +1399,7 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
                     fetchlist,
                     archive_mode=archive_mode,
                     dist_settings=dist_settings,
+                    ignore_errors=settings.gomodule_ignore_errors.get(cp, False),
                     previous_digest=get_archive_digest(updated_content, '-vendor.tar.xz'))
             if cp in settings.composer_packages:
                 archive_digests['-vendor.tar.xz'] = await update_composer_ebuild(

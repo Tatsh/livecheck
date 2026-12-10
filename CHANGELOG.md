@@ -10,6 +10,13 @@ and this project adheres to
 
 ## [unreleased]
 
+### Added
+
+- Added the `gomodule_ignore_errors` package setting to run `go mod vendor -e`. `go mod vendor`
+  resolves the `//go:embed` patterns of every package under every build tag, and it stopped on a
+  pattern for files that the ebuild generates. `app-metrics/alloy` embeds `internal/web/ui/dist`,
+  the web interface built in `src_compile`, and its vendor archive could not be built.
+
 ### Fixed
 
 - Removing a dependency archive from `SRC_URI` also removed any other line that ended with its

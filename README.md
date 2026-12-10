@@ -172,6 +172,11 @@ can be placed in the directory alongside the ebuild.
 - `maven_packages` - boolean - Download Maven dependencies.
 - `maven_path` - path - Where is 'pom.xml' located (need maven_packages).
 - `development` - bool - Include development packages.
+- `gomodule_ignore_errors` - boolean - Run `go mod vendor -e` and build the vendor archive despite
+  errors loading packages (need gomodule_packages). `go mod vendor` resolves the `//go:embed`
+  patterns of every package under every build tag and stops on a pattern for files that the ebuild
+  generates, such as a web interface built in `src_compile`. With this setting, an error that omits
+  a package from the archive is only detected when the ebuild is built.
 - `gomodule_packages` - boolean - Download go vendor modules.
 - `gomodule_path` - path - Where is 'go.mod' located (need gomodule_packages).
 - `jetbrains_packages` - boolean - Update internal ID.
