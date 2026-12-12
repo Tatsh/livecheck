@@ -18,6 +18,10 @@ and this project adheres to
   2.11.4). Only `SRC_URI` entries are removed now.
 - When Portage could not source the new ebuild, the digest raised an exception that stopped the
   update and left the new ebuild in place. The digest now fails and the previous ebuild is restored.
+- With `nodejs_omit_dev` and no lockfile, npm and pnpm still resolved development dependencies from
+  the registry, and an unpublished development dependency failed the install (for example
+  `@openchamber/account-core` 2.9.0 in `dev-util/openchamber` 2.10.0). livecheck now removes
+  `devDependencies` from `package.json` before the install.
 
 ## [0.3.0] - 2026-12-08
 
