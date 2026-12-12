@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock
+import json
 import tarfile
 
 import pytest
@@ -457,6 +458,74 @@ async def test_update_nodejs_ebuild_omit_dev(mocker: MockerFixture, tmp_path: Pa
                                omit_dev=True)
 
     assert create.call_args.args[-1] == flag
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('package_manager', ['npm', 'pnpm', 'yarn'])
+async def test_update_nodejs_ebuild_omit_dev_without_lockfile_drops_dev_dependencies(
+        mocker: MockerFixture, tmp_path: Path, package_manager: str) -> None:
+    workdir = tmp_path / 'work'
+    package = _package(workdir / 'foo-1.0', lockfile=None)
+    (package / 'package.json').write_text(
+        '{"dependencies": {"ws": "^8.18.3"}, "devDependencies": {"@foo/unpublished": "1.0.0"}}',
+        encoding='utf-8')
+    _patch_unpack(mocker, package, workdir, tmp_path / 'distfiles')
+    create = _patch_install(mocker)
+
+    await update_nodejs_ebuild('foo/foo-1.0.ebuild',
+                               None, {'foo-1.0.tar.gz': ('x',)},
+                               package_manager=package_manager,
+                               omit_dev=True)
+
+    create.assert_called_once()
+    assert json.loads((package / 'package.json').read_text(encoding='utf-8')) == {
+        'dependencies': {
+            'ws': '^8.18.3'
+        }
+    }
+    assert (tmp_path / 'distfiles' / 'foo-1.0-node_modules.tar.xz').is_file()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(('lockfile', 'omit_dev', 'manifest'),
+                         [('package-lock.json', True, '{"devDependencies": {"bar": "1.0.0"}}'),
+                          ('pnpm-lock.yaml', True, '{"devDependencies": {"bar": "1.0.0"}}'),
+                          (None, False, '{"devDependencies": {"bar": "1.0.0"}}'),
+                          (None, True, '{"dependencies": {"bar": "1.0.0"}}')])
+async def test_update_nodejs_ebuild_keeps_manifest(mocker: MockerFixture, tmp_path: Path,
+                                                   lockfile: str | None, manifest: str, *,
+                                                   omit_dev: bool) -> None:
+    workdir = tmp_path / 'work'
+    package = _package(workdir / 'foo-1.0', lockfile)
+    (package / 'package.json').write_text(manifest, encoding='utf-8')
+    _patch_unpack(mocker, package, workdir, tmp_path / 'distfiles')
+    create = _patch_install(mocker)
+
+    await update_nodejs_ebuild('foo/foo-1.0.ebuild',
+                               None, {'foo-1.0.tar.gz': ('x',)},
+                               omit_dev=omit_dev)
+
+    create.assert_called_once()
+    assert (package / 'package.json').read_text(encoding='utf-8') == manifest
+
+
+@pytest.mark.asyncio
+async def test_update_nodejs_ebuild_omit_dev_invalid_manifest(mocker: MockerFixture,
+                                                              tmp_path: Path) -> None:
+    workdir = tmp_path / 'work'
+    package = _package(workdir / 'foo-1.0', lockfile=None)
+    (package / 'package.json').write_text('{', encoding='utf-8')
+    _patch_unpack(mocker, package, workdir, tmp_path / 'distfiles')
+    logger = mocker.patch('livecheck.special.nodejs.logger')
+    create = _patch_install(mocker)
+
+    assert await update_nodejs_ebuild('foo/foo-1.0.ebuild',
+                                      None, {'foo-1.0.tar.gz': ('x',)},
+                                      omit_dev=True) is None
+    create.assert_not_called()
+    logger.exception.assert_called_once_with('Error removing development dependencies from `%s`.',
+                                             package / 'package.json')
+    assert not (tmp_path / 'distfiles' / 'foo-1.0-node_modules.tar.xz').exists()
 
 
 @pytest.mark.asyncio

@@ -157,6 +157,7 @@ numpydoc
 nvchecker
 oneline
 onlyhash
+openchamber
 parentsha
 patchlevel
 pathlib

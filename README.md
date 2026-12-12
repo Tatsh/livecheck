@@ -186,7 +186,10 @@ can be placed in the directory alongside the ebuild.
 - `nodejs_package_manager` - string - Package manager to use for Node.js packages [npm|pnpm|yarn]
   (defaults to npm)
 - `nodejs_omit_dev` - boolean - Leave the development dependencies out of the `node_modules`
-  archive (need nodejs_packages). Only for ebuilds that do not run a build step.
+  archive (need nodejs_packages). Only for ebuilds that do not run a build step. Without a
+  lockfile, livecheck also removes `devDependencies` from `package.json` before the install. npm
+  and pnpm resolve development dependencies even when the install omits them, and an unpublished
+  development dependency fails the update.
 - `sha_source`- string - Url to get the sha value.
 - `stable_version`- string - Regular expression to determine if it is a stable version.
 - `sync_version` - string - Category and ebuild with version to sync.

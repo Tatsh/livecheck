@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 import asyncio
 import hashlib
+import json
 import logging
 import os
 import posixpath
@@ -81,6 +82,17 @@ def _dependency_digest(directories: Sequence[tuple[str, Path]], manager: str, *,
     return digest.hexdigest()[:DIGEST_LENGTH]
 
 
+def _drop_dev_dependencies(manifest: Path) -> bool:
+    try:
+        package = json.loads(manifest.read_text(encoding='utf-8'))
+        if isinstance(package, dict) and package.pop('devDependencies', None) is not None:
+            manifest.write_text(f'{json.dumps(package, indent=2)}\n', encoding='utf-8')
+    except (OSError, ValueError):
+        logger.exception('Error removing development dependencies from `%s`.', manifest)
+        return False
+    return True
+
+
 def _find_node_modules(root: Path) -> frozenset[Path]:
     found: set[Path] = set()
     # Path.walk() needs Python 3.12.
@@ -129,6 +141,13 @@ async def _install(manager: str, directory: Path, *, omit_dev: bool) -> bool:
         env = {**os.environ, 'CI': 'true'}
     if omit_dev:
         command.extend(PACKAGE_MANAGER_OMIT_DEV_FLAGS[manager])
+        # Without a lockfile, npm and pnpm still resolve development dependencies from the
+        # registry, and an unpublished development dependency fails the install. With a lockfile,
+        # `pnpm install --frozen-lockfile` rejects a manifest that differs from the lockfile.
+        unlocked = not any((directory / lockfile).is_file() for lockfile in _LOCKFILES)
+        if unlocked and not await to_thread.run_sync(_drop_dev_dependencies,
+                                                     directory / 'package.json'):
+            return False
     try:
         proc = await asyncio.create_subprocess_exec(*command, cwd=directory, env=env)
         returncode = await proc.wait()
@@ -196,7 +215,8 @@ async def update_nodejs_ebuild(
         Optional GitHub release destination for the produced archive.
     omit_dev : bool
         Install only the runtime dependencies, leaving the development ones out of the
-        archive. Only use it for ebuilds that do not run a build step.
+        archive. Only use it for ebuilds that do not run a build step. Without a lockfile,
+        ``devDependencies`` is also removed from ``package.json`` before the install.
     previous_digest : str | None
         Lockfile digest of the archive that the previous version uses, if any.
     workspaces : Sequence[str]
