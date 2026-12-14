@@ -196,7 +196,7 @@ class _FakeEbuildTempFile:
     async def __aenter__(self) -> Path:
         import tempfile as tf
         self._temp = Path(
-            tf.NamedTemporaryFile(  # ruff:ignore[open-file-with-context-handler]
+            tf.NamedTemporaryFile(  # ruff:ignore[open-file-without-context-manager]
                 mode='w',
                 prefix=self._ebuild.stem,
                 suffix=self._ebuild.suffix,

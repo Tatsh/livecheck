@@ -35,7 +35,7 @@ def test_extract_project(url: str, expected: str) -> None:
     ('https://github.com/Tatsh/livecheck', False),
 ])
 def test_is_nuget(url: str,
-                  expected: bool) -> None:  # ruff:ignore[boolean-type-hint-positional-argument]
+                  expected: bool) -> None:  # ruff:ignore[boolean-annotated-positional-parameter]
     assert nuget.is_nuget(url) is expected
 
 

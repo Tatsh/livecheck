@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import logging
 import re
 
-from defusedxml import ElementTree as ET  # ruff:ignore[camelcase-imported-as-acronym]
+from defusedxml import ElementTree as ET  # ruff:ignore[camel-case-imported-as-acronym]
 
 from livecheck.constants import RSS_NS
 from livecheck.utils import get_content, is_sha

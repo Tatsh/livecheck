@@ -1,4 +1,4 @@
-# ruff:file-ignore[boolean-type-hint-positional-argument, hardcoded-temp-file]
+# ruff:file-ignore[boolean-annotated-positional-parameter, hardcoded-temp-file]
 from __future__ import annotations
 
 from pathlib import Path
