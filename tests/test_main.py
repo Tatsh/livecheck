@@ -1,4 +1,4 @@
-# ruff:file-ignore[boolean-type-hint-positional-argument]
+# ruff:file-ignore[boolean-annotated-positional-parameter]
 from __future__ import annotations
 
 from http import HTTPStatus
@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 import asyncio
 import logging
 
-from defusedxml import ElementTree as ET  # ruff:ignore[camelcase-imported-as-acronym]
+from defusedxml import ElementTree as ET  # ruff:ignore[camel-case-imported-as-acronym]
 import click
 import pytest
 

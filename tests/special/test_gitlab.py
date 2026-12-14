@@ -125,7 +125,7 @@ async def test_get_latest_gitlab(
         mocker: MockerFixture,
         url: str,
         ebuild: str,
-        force_sha: bool,  # ruff:ignore[boolean-type-hint-positional-argument]
+        force_sha: bool,  # ruff:ignore[boolean-annotated-positional-parameter]
         content_return: str,
         expected_version: str,
         expected_hash: str,
