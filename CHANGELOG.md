@@ -10,6 +10,8 @@ and this project adheres to
 
 ## [unreleased]
 
+## [0.4.0] - 2026-12-15
+
 ### Added
 
 - Added the `gomodule_ignore_errors` package setting to run `go mod vendor -e`. `go mod vendor`
@@ -21,14 +23,27 @@ and this project adheres to
 
 - Removing a dependency archive from `SRC_URI` also removed any other line that ended with its
   name, such as `unpack ${P}-vendor.tar.xz` inside `if has ${P}-vendor.tar.xz ${A}`. The ebuild
-  was left with an empty `if` block and could not be sourced (for example `dev-php/composer`
-  2.11.4). Only `SRC_URI` entries are removed now.
+  then had an empty `if` block and could not be sourced (for example `dev-php/composer` 2.11.4).
+  Only `SRC_URI` entries are removed now.
 - When Portage could not source the new ebuild, the digest raised an exception that stopped the
-  update and left the new ebuild in place. The digest now fails and the previous ebuild is restored.
+  update, and the new ebuild remained in place. The digest now fails and the previous ebuild is
+  restored.
 - With `nodejs_omit_dev` and no lockfile, npm and pnpm still resolved development dependencies from
   the registry, and an unpublished development dependency failed the install (for example
   `@openchamber/account-core` 2.9.0 in `dev-util/openchamber` 2.10.0). livecheck now removes
   `devDependencies` from `package.json` before the install.
+- A tag with a second counter after a pre-release, such as `1.0.0-rc.3.2`, was normalised to
+  `1.0.0_rc32`. Portage sorts `1.0.0_rc32` after `1.0.0_rc4`. The second counter is now a patch
+  level (`1.0.0_rc3_p2`).
+- Any URL that identified the repository, including `HOMEPAGE`, counted as a tag pin. Snapshot
+  ebuilds pinned with a variable such as `LIBRETRO_COMMIT_SHA`, or with a `SRC_URI` that writes the
+  repository as `${MY_PN}`, received a new date but retained the old commit. Only archive URLs pin
+  by tag now.
+- Logs written to a file or a pipe included ANSI escape sequences unless `NO_COLOR` was set. Colour
+  is now disabled when standard error is not a terminal. `NO_COLOR` and `FORCE_COLOR` still apply.
+- An archive URL whose last path segment started with seven hexadecimal digits, such as
+  `refs/tags/20260101.tar.gz`, was read as a short commit. Date-tagged packages were then tracked
+  by the default branch and received the date of its newest commit as a new version.
 
 ## [0.3.0] - 2026-12-08
 
@@ -500,7 +515,8 @@ and this project adheres to
 
 - When multiple ebuilds are in the same directory, only the latest one will be considered for updating.
 
-[unreleased]: https://github.com/Tatsh/livecheck/compare/v0.3.0...HEAD
+[unreleased]: https://github.com/Tatsh/livecheck/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Tatsh/livecheck/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Tatsh/livecheck/compare/v0.2.8...v0.3.0
 [0.2.8]: https://github.com/Tatsh/livecheck/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/Tatsh/livecheck/compare/v0.2.6...v0.2.7
