@@ -1,4 +1,4 @@
-# ruff:file-ignore[boolean-annotated-positional-parameter]
+# ruff:file-ignore[boolean-type-hint-positional-argument]
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -71,7 +71,7 @@ def make_mock_response(json_data: Any, *, ok: bool = True) -> Any:
     class MockResponse:
         ok: bool = True
 
-        def json(self) -> Any:  # ruff:ignore[unused-self]
+        def json(self) -> Any:  # ruff:ignore[no-self-use]
             return json_data
 
     return MockResponse(ok=ok)

@@ -563,8 +563,7 @@ def test_get_repository_root_if_inside_local_path_exclusion(mocker: MockerFixtur
                                                    ('1.2.3-rc2', True), ('1.2.3-dev2', True),
                                                    ('1.2.3-pre2', True)])
 def test_is_version_development(
-        version: str,
-        expected: bool) -> None:  # ruff:ignore[boolean-annotated-positional-parameter]
+        version: str, expected: bool) -> None:  # ruff:ignore[boolean-type-hint-positional-argument]
     assert is_version_development(version) == expected
 
 
@@ -587,7 +586,7 @@ def test_remove_initial_match_various_cases(a: str, b: str, expected: str) -> No
                                                                        ('1.0.0', '1.0', 1, False)])
 def test_compare_versions(
         mocker: MockerFixture, old: str, new: str, vercmp_result: int,
-        expected: bool) -> None:  # ruff:ignore[boolean-annotated-positional-parameter]
+        expected: bool) -> None:  # ruff:ignore[boolean-type-hint-positional-argument]
     mock_vercmp = mocker.patch('livecheck.utils.portage.vercmp', return_value=vercmp_result)
     result = compare_versions(old, new)
     mock_vercmp.assert_called_once_with(old, new)
@@ -611,7 +610,7 @@ def test_get_distdir(mocker: MockerFixture, distdir_value: str | None, expected:
                           ('/path/to/baz.ebuild', -1, False)])
 def test_fetch_ebuild_basic(
         mocker: MockerFixture, ebuild_path: str, doebuild_return: int,
-        expected: bool) -> None:  # ruff:ignore[boolean-annotated-positional-parameter]
+        expected: bool) -> None:  # ruff:ignore[boolean-type-hint-positional-argument]
     mock_config = mocker.MagicMock()
     mock_portage = mocker.patch('livecheck.utils.portage.portage')
     mock_portage.config.return_value = mock_config
@@ -631,7 +630,7 @@ def test_fetch_ebuild_basic(
                           ('/path/to/baz.ebuild', -1, False)])
 def test_digest_ebuild_basic(
         mocker: MockerFixture, ebuild_path: str, doebuild_return: int,
-        expected: bool) -> None:  # ruff:ignore[boolean-annotated-positional-parameter]
+        expected: bool) -> None:  # ruff:ignore[boolean-type-hint-positional-argument]
     mock_config = mocker.MagicMock()
     mock_portage = mocker.patch('livecheck.utils.portage.portage')
     mock_portage.config.return_value = mock_config
@@ -697,8 +696,8 @@ def test_unpack_ebuild(
         mocker: MockerFixture,
         clean_return: int,
         unpack_return: int,
-        workdir_exists: bool,  # ruff:ignore[boolean-annotated-positional-parameter]
-        workdir_is_dir: bool,  # ruff:ignore[boolean-annotated-positional-parameter]
+        workdir_exists: bool,  # ruff:ignore[boolean-type-hint-positional-argument]
+        workdir_is_dir: bool,  # ruff:ignore[boolean-type-hint-positional-argument]
         expected: str) -> None:
     mock_config = mocker.MagicMock()
     mock_portage = mocker.patch('livecheck.utils.portage.portage')
@@ -1112,7 +1111,7 @@ def test_get_last_version_does_not_infer_reference_with_transformation(
                                                        (True, '2.6.1_pre202611023')])
 def test_get_last_version_treats_canary_as_development(
         mocker: MockerFixture,
-        development: bool,  # ruff:ignore[boolean-annotated-positional-parameter]
+        development: bool,  # ruff:ignore[boolean-type-hint-positional-argument]
         expected: str) -> None:
     dummy_settings = mocker.Mock()
     dummy_settings.regex_version = {}
@@ -1210,7 +1209,7 @@ def test_current_version_result(mocker: MockerFixture, results: Collection[Mappi
 def test_accept_version_cases(
         mocker: MockerFixture, ebuild_version: str, version: str, catpkg: str,
         settings_attrs: Mapping[str, Any],
-        expected: bool) -> None:  # ruff:ignore[boolean-annotated-positional-parameter]
+        expected: bool) -> None:  # ruff:ignore[boolean-type-hint-positional-argument]
     # Patch is_version_development to match the real implementation
     mocker.patch(
         'livecheck.utils.portage.is_version_development',
