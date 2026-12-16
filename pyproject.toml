@@ -56,8 +56,8 @@ dependencies = [
   "keyring>=25.7.0",
   "niquests-cache>=0.2.4",
   "niquests>=3.21.3",
-  "platformdirs>=4.14.9",
-  "portage>=3.0.83",
+  "platformdirs>=4.14.10",
+  "portage>=3.0.84",
   "tomlkit>=0.15.3",
   "typing-extensions>=4.16.0"
 ]
