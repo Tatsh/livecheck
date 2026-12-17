@@ -21,6 +21,7 @@ from livecheck.special.utils import (
     get_archive_extension,
     get_project_path,
     log_unhandled_commit,
+    manifest_distfiles,
     remove_url_ebuild,
     replace_archive_digest,
     search_ebuild,
@@ -324,6 +325,19 @@ def test_compute_vendor_archive_name_renames() -> None:
 def test_compute_vendor_archive_name_passes_through_when_suffix_present() -> None:
     assert compute_vendor_archive_name('-vendor.tar.xz',
                                        {'foo-1.0-vendor.tar.xz': ()}) == 'foo-1.0-vendor.tar.xz'
+
+
+@pytest.mark.parametrize(('manifest', 'expected'), [
+    (None, frozenset()),
+    (b'', frozenset()),
+    (b'DIST\n', frozenset()),
+    ((b'DIST foo-1.0.tar.gz 10 BLAKE2B aa SHA512 bb\n'
+      b'EBUILD foo-1.0.ebuild 5 BLAKE2B cc SHA512 dd\n'
+      b'DIST foo-1.0-vendor.tar.xz 20 BLAKE2B ee SHA512 ff\n'),
+     frozenset({'foo-1.0.tar.gz', 'foo-1.0-vendor.tar.xz'})),
+])
+def test_manifest_distfiles(manifest: bytes | None, expected: frozenset[str]) -> None:
+    assert manifest_distfiles(manifest) == expected
 
 
 @pytest.mark.asyncio

@@ -129,7 +129,12 @@ from .special.sourcehut import (
     get_latest_sourcehut_metadata,
     is_sourcehut,
 )
-from .special.utils import get_archive_digest, replace_archive_digest
+from .special.utils import (
+    compute_vendor_archive_name,
+    get_archive_digest,
+    manifest_distfiles,
+    replace_archive_digest,
+)
 from .special.yarn import check_yarn_requirements, update_yarn_ebuild
 from .utils import check_program, close_sessions, extract_sha, get_content, init_sessions, is_sha
 from .utils.portage import (
@@ -148,7 +153,7 @@ from .utils.portage import (
 from .utils.requests import get_request_failure_count
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 
     from .typing import PropTuple
 
@@ -1173,6 +1178,39 @@ async def _recover_ebuild(new_filename: str, ebuild: Path, cp: str, search_dir: 
         log.exception('Error recovering `%s`.', new_filename)
 
 
+def _retains_archive(extension: str, fetchlist: Mapping[str, Collection[str]],
+                     recorded: Collection[str]) -> bool:
+    """
+    Check whether the original ``Manifest`` records the archive named after the version.
+
+    Parameters
+    ----------
+    extension : str
+        Filename suffix of the archive (for example ``-vendor.tar.xz``).
+    fetchlist : Mapping[str, Collection[str]]
+        Map of upstream filenames to mirror lists for the new ebuild.
+    recorded : Collection[str]
+        File names of the ``DIST`` entries of the original ``Manifest``.
+
+    Returns
+    -------
+    bool
+        ``True`` if the original ``Manifest`` records the archive.
+    """
+    # Every suffix is checked, including those of packages without a dependency archive, and
+    # compute_vendor_archive_name logs a warning for a first SRC_URI file without an archive
+    # extension.
+    if not any(name.endswith(extension) for name in recorded):
+        return False
+    archive = compute_vendor_archive_name(extension, fetchlist)
+    if archive not in recorded:
+        return False
+    # A revision bump does not change the version. A new archive under the same file name would
+    # replace the published archive with different content and another checksum.
+    log.info('Retaining `%s` from the Manifest of the same version.', archive)
+    return True
+
+
 async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many-locals, too-many-statements]
         *, cat: str, ebuild_version: str, pkg: str, search_dir: Path, settings: LivecheckSettings,
         last_version: str, top_hash: str, hash_date: str, url: str, hook_dir: Path | None) -> None:
@@ -1302,24 +1340,42 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
             if not settings.crates_packages.get(cp):
                 await asyncio.to_thread(digest_ebuild, new_filename)
             fetchlist = await get_fetch_map(f'{cp}-{last_version}')
+            archive_mode = settings.get_archive_mode(cp)
+            recorded_archives: frozenset[str] = frozenset()
+            # An archive is named after the first SRC_URI file, which does not always include the
+            # version. Only a revision bump retains the dependencies of the recorded version.
+            if (archive_mode == 'version' and not settings.dist_force_upload_flag
+                    and catpkgsplit2(f'{cp}-{ebuild_version}')[2]
+                    == catpkgsplit2(f'{cp}-{last_version}')[2]):
+                recorded_archives = manifest_distfiles(original_manifest)
+            # A digest of an ebuild without the URL of an archive drops the entry of the archive
+            # from Manifest, and the next digest records the checksum of any file in DISTDIR with
+            # the name of the archive. With the URL, Portage retains the recorded checksum and
+            # fetches the archive again when the copy in DISTDIR differs in size.
+            retained = frozenset(
+                extension for extension in ('-crates.tar.xz', '-mvn.tar.xz', '-node_modules.tar.xz',
+                                            '-nuget.tar.xz', '-vendor.tar.xz')
+                if _retains_archive(extension, fetchlist, recorded_archives))
             updated_content = content
-            if cp in settings.gomodule_packages:
+            if cp in settings.gomodule_packages and '-vendor.tar.xz' not in retained:
                 content = remove_gomodule_url(content)
-            if cp in settings.nodejs_packages:
+            if cp in settings.nodejs_packages and '-node_modules.tar.xz' not in retained:
                 content = remove_nodejs_url(content)
-            if cp in settings.composer_packages:
+            if cp in settings.composer_packages and '-vendor.tar.xz' not in retained:
                 content = remove_composer_url(content)
             if settings.crates_packages.get(cp):
                 try:
-                    content = (remove_native_crates(content) if settings.crates_mode.get(
-                        cp, 'archive') == 'native' else remove_crates_url(content))
+                    if settings.crates_mode.get(cp, 'archive') == 'native':
+                        content = remove_native_crates(content)
+                    elif '-crates.tar.xz' not in retained:
+                        content = remove_crates_url(content)
                 except RuntimeError:
                     await _recover_ebuild(new_filename, ebuild, cp, search_dir, settings,
                                           original_manifest, original_content)
                     raise
-            if cp in settings.maven_packages:
+            if cp in settings.maven_packages and '-mvn.tar.xz' not in retained:
                 content = remove_maven_url(content)
-            if settings.dotnet_packages.get(cp):
+            if settings.dotnet_packages.get(cp) and '-nuget.tar.xz' not in retained:
                 content = remove_dotnet_url(content)
             if updated_content != content:
                 await AnyioPath(new_filename).write_text(content, encoding='utf-8')
@@ -1343,7 +1399,6 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
             if cp in settings.go_sum_uri:
                 await update_go_ebuild(new_filename, top_hash, settings.go_sum_uri[cp])
             dist_settings = settings.dist_settings_for(cp)
-            archive_mode = settings.get_archive_mode(cp)
             # Suffix of each dependency archive to the digest in its name in lockfile mode.
             archive_digests: dict[str, str | None] = {}
             if settings.crates_packages.get(cp):
@@ -1351,7 +1406,7 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
                     if settings.crates_mode.get(cp, 'archive') == 'native':
                         updated_content = await update_native_crates_ebuild(
                             new_filename, settings.crates_path.get(cp), updated_content)
-                    else:
+                    elif '-crates.tar.xz' not in retained:
                         archive_digests['-crates.tar.xz'] = await update_crates_ebuild(
                             new_filename,
                             settings.crates_path.get(cp),
@@ -1366,7 +1421,7 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
             if cp in settings.dotnet_projects:
                 try:
                     await update_dotnet_ebuild(new_filename, settings.dotnet_projects[cp])
-                    if settings.dotnet_packages.get(cp):
+                    if settings.dotnet_packages.get(cp) and '-nuget.tar.xz' not in retained:
                         archive_digests['-nuget.tar.xz'] = await update_dotnet_archive_ebuild(
                             new_filename,
                             settings.dotnet_projects[cp],
@@ -1381,7 +1436,7 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
                     raise UpdateError(new_filename) from e
             if cp in settings.jetbrains_packages:
                 await update_jetbrains_ebuild(new_filename)
-            if cp in settings.maven_packages:
+            if cp in settings.maven_packages and '-mvn.tar.xz' not in retained:
                 archive_digests['-mvn.tar.xz'] = await update_maven_ebuild(
                     new_filename,
                     settings.maven_path[cp],
@@ -1389,7 +1444,7 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
                     archive_mode=archive_mode,
                     dist_settings=dist_settings,
                     previous_digest=get_archive_digest(updated_content, '-mvn.tar.xz'))
-            if cp in settings.nodejs_packages:
+            if cp in settings.nodejs_packages and '-node_modules.tar.xz' not in retained:
                 archive_digests['-node_modules.tar.xz'] = await update_nodejs_ebuild(
                     new_filename,
                     settings.nodejs_path[cp],
@@ -1400,7 +1455,7 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
                     omit_dev=settings.omit_dev_dependencies(cp),
                     previous_digest=get_archive_digest(updated_content, '-node_modules.tar.xz'),
                     workspaces=settings.nodejs_workspaces.get(cp, ()))
-            if cp in settings.gomodule_packages:
+            if cp in settings.gomodule_packages and '-vendor.tar.xz' not in retained:
                 archive_digests['-vendor.tar.xz'] = await update_gomodule_ebuild(
                     new_filename,
                     settings.gomodule_path[cp],
@@ -1409,7 +1464,7 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
                     dist_settings=dist_settings,
                     ignore_errors=settings.gomodule_ignore_errors.get(cp, False),
                     previous_digest=get_archive_digest(updated_content, '-vendor.tar.xz'))
-            if cp in settings.composer_packages:
+            if cp in settings.composer_packages and '-vendor.tar.xz' not in retained:
                 archive_digests['-vendor.tar.xz'] = await update_composer_ebuild(
                     new_filename,
                     settings.composer_path[cp],

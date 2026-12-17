@@ -17,6 +17,11 @@ and this project adheres to
   rename remained in the index, and the `pkgdev commit` of the next update included it. When
   another user was the owner of `Manifest` as well, `pkgdev commit` failed for every later update
   in the pass. The previous ebuild is now restored, as after a failed digest.
+- A revision bump in the `version` archive mode built each dependency archive again under the name
+  of the published archive (`${P}-<suffix>`). The new archive could differ from the published one
+  (`npm install` without a lockfile resolves newer dependencies), and `Manifest` then recorded a
+  checksum that the published file did not match. On a revision bump, livecheck now retains an
+  archive that `Manifest` records for the version, and `--dist-force-upload` builds it again.
 
 ## [0.4.0] - 2026-12-15
 
