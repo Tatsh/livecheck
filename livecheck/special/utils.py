@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 
 __all__ = ('DIGEST_LENGTH', 'EbuildTempFile', 'build_compress', 'build_digest_archive',
            'compute_vendor_archive_name', 'dist_archive_already_uploaded', 'ensure_digest_archive',
-           'get_archive_digest', 'get_archive_extension', 'get_project_path', 'remove_url_ebuild',
-           'replace_archive_digest', 'search_ebuild')
+           'get_archive_digest', 'get_archive_extension', 'get_project_path', 'manifest_distfiles',
+           'remove_url_ebuild', 'replace_archive_digest', 'search_ebuild')
 
 logger = logging.getLogger(__name__)
 
@@ -204,6 +204,27 @@ def compute_vendor_archive_name(extension: str, fetchlist: Mapping[str, Collecti
     if extension in filename:
         return filename
     return f'{filename[:-len(archive_ext)]}{extension}'
+
+
+def manifest_distfiles(manifest: bytes | None) -> frozenset[str]:
+    """
+    Get the file names of the ``DIST`` entries of a ``Manifest``.
+
+    Parameters
+    ----------
+    manifest : bytes | None
+        Content of the ``Manifest``, or ``None`` if the package does not have one.
+
+    Returns
+    -------
+    frozenset[str]
+        File names of the ``DIST`` entries.
+    """
+    if not manifest:
+        return frozenset()
+    return frozenset(fields[1] for fields in map(str.split,
+                                                 manifest.decode().splitlines())
+                     if len(fields) > 1 and fields[0] == 'DIST')
 
 
 async def dist_archive_already_uploaded(extension: str, fetchlist: Mapping[str, Collection[str]],

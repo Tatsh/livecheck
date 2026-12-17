@@ -145,15 +145,17 @@ can be placed in the directory alongside the ebuild.
 
 - `archive_mode` - string - Source of the name of each dependency archive (Composer, crates in
   `archive` mode, Go modules, Maven, Node.js, and NuGet), `version` (default) or `lockfile`. With
-  `lockfile`, an archive is `${PN}-<digest>-<suffix>`, such as `${PN}-<digest>-vendor.tar.xz`.
-  Versions with the same digest share the archive, and livecheck never rebuilds or replaces an
-  archive named after a digest, even with `--dist-force-upload`. For Node.js the digest covers the
-  lockfiles and package manager settings, and livecheck skips the install when the archive exists.
-  For the other archives livecheck downloads the dependencies of each version, and the digest covers
-  the downloaded files, apart from the download records of Maven Resolver. Member paths are relative
-  to the directory with the project file (`composer.json`, `go.mod`, `package.json`, `pom.xml`, or
-  the .NET project), and the ebuild unpacks the archive in that directory. The crate archive retains
-  `cargo_home/gentoo/` relative to `WORKDIR`.
+  `version`, an archive is `${P}-<suffix>`. A revision bump does not change `${P}`, and livecheck
+  retains the archive and the checksum that `Manifest` records for the version unless
+  `--dist-force-upload` is passed. With `lockfile`, an archive is `${PN}-<digest>-<suffix>`, such as
+  `${PN}-<digest>-vendor.tar.xz`. Versions with the same digest share the archive, and livecheck
+  never rebuilds or replaces an archive named after a digest, even with `--dist-force-upload`. For
+  Node.js the digest covers the lockfiles and package manager settings, and livecheck skips the
+  install when the archive exists. For the other archives livecheck downloads the dependencies of
+  each version, and the digest covers the downloaded files, apart from the download records of Maven
+  Resolver. Member paths are relative to the directory with the project file (`composer.json`,
+  `go.mod`, `package.json`, `pom.xml`, or the .NET project), and the ebuild unpacks the archive in
+  that directory. The crate archive retains `cargo_home/gentoo/` relative to `WORKDIR`.
 - `branch` - string- The GitHub branch name to use for commits.
 - `composer_packages` - boolean - Download composer vendor modules. With `gomodule_packages` as
   well, livecheck reports an error and does not update the package.
