@@ -1294,6 +1294,8 @@ async def do_main(  # ruff:ignore[complex-structure, too-many-branches, too-many
                 await AnyioPath(new_filename).write_text(content, encoding='utf-8')
             except OSError as e:
                 log.exception('Error writing `%s`.', new_filename)
+                await _recover_ebuild(new_filename, ebuild, cp, search_dir, settings,
+                                      original_manifest, original_content)
                 raise UpdateError(new_filename) from e
             await execute_hooks(hook_dir, 'pre', search_dir, cp, ebuild_version, last_version,
                                 old_sha, top_hash, hash_date)

@@ -10,6 +10,14 @@ and this project adheres to
 
 ## [unreleased]
 
+### Fixed
+
+- When livecheck could not write the new ebuild (for example, an ebuild owned by another user), the
+  update stopped with the ebuild renamed to the new version. With `--git` the rename remained in
+  the index, and the `pkgdev commit` of the next update included it. With a `Manifest` owned by
+  another user as well, `pkgdev commit` failed for every later update in the pass. The previous
+  ebuild is now restored, as after a failed digest.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

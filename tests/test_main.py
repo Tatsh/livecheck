@@ -931,14 +931,15 @@ async def test_do_main_keep_old_true_git_flag_true_write_text_failure(mocker: Mo
     mock_anyio_path_instance.write_text = mocker.AsyncMock()
     mocker.patch('livecheck.main.AnyioPath', return_value=mock_anyio_path_instance)
     mock_log = mocker.patch('livecheck.main.log')
-    mock_anyio_path_instance.write_text = mocker.AsyncMock(side_effect=OSError)
+    mock_anyio_path_instance.write_text = mocker.AsyncMock(side_effect=[OSError, None])
     mocker.patch('livecheck.main.get_aux',
                  new_callable=mocker.AsyncMock,
                  return_value=['https://homepage'])
     _patch_main_resolved_executables(mocker)
     mock_async_proc = mocker.AsyncMock()
     mock_async_proc.wait = mocker.AsyncMock(return_value=0)
-    mocker.patch('livecheck.main.asyncio.create_subprocess_exec', return_value=mock_async_proc)
+    mock_exec = mocker.patch('livecheck.main.asyncio.create_subprocess_exec',
+                             return_value=mock_async_proc)
     with pytest.raises(UpdateError):
         await do_main(cat=cat,
                       ebuild_version=ebuild_version,
@@ -951,6 +952,10 @@ async def test_do_main_keep_old_true_git_flag_true_write_text_failure(mocker: Mo
                       top_hash=top_hash,
                       url=url)
     mock_log.exception.assert_called_once_with('Error writing `%s`.', mocker.ANY)
+    new_filename = str(ebuild_path.parent / f'{pkg}-{last_version}.ebuild')
+    mock_exec.assert_any_call('/fake/bin/git', 'mv', new_filename, str(ebuild_path))
+    mock_exec.assert_any_call('/fake/bin/git', 'checkout', str(tmp_path / cp / 'Manifest'))
+    mock_anyio_path_instance.write_text.assert_awaited_with('SHA="1234567"\n', encoding='utf-8')
 
 
 @pytest.mark.asyncio
