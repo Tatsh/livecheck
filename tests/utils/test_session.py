@@ -1,5 +1,5 @@
 # ruff:file-ignore[float-equality-comparison, mutable-class-default]
-# ruff:file-ignore[private-member-access, raw-string-in-exception]
+# ruff:file-ignore[private-member-access, string-literal-in-exception]
 from __future__ import annotations
 
 from http import HTTPStatus

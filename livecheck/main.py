@@ -18,7 +18,7 @@ import sys
 
 from anyio import Path as AnyioPath
 from bascom import setup_logging
-from defusedxml import ElementTree as ET  # ruff:ignore[camelcase-imported-as-acronym]
+from defusedxml import ElementTree as ET  # ruff:ignore[camel-case-imported-as-acronym]
 import click
 
 from .constants import PACKAGE_MANAGERS, SUBMODULES, TAG_NAME_FUNCTIONS
@@ -1551,7 +1551,7 @@ async def _async_main(*,
                               top_hash=top_hash,
                               url=url)
             except HookError as exc:
-                log.error(  # ruff:ignore[error-instead-of-exception]
+                log.error(  # ruff:ignore[logging-error-instead-of-exception]
                     '%s Skipping `%s/%s`.', exc, cat, pkg)
             except UpdateError:
                 return True
@@ -1644,7 +1644,7 @@ def main(working_dir: Path,
          keep_old: bool = False,
          progress: bool = False,
          package_manager: str = 'npm') -> None:
-    """Update ebuilds to their latest versions."""  # ruff:ignore[docstring-missing-exception]
+    """Update ebuilds to their latest versions."""  # ruff:ignore[undocumented-raised-exception]
     # Colour only a terminal; a pipe or log file gets plain text.
     setup_logging(debug=debug,
                   log_colors={'INFO': 'green'},
