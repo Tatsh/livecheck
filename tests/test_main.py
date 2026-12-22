@@ -1486,6 +1486,8 @@ async def test_do_main_nodejs_packages(mocker: MockerFixture, tmp_path: Path,
     (b'DIST pkg-node_modules.tar.xz 10 BLAKE2B aa SHA512 bb\n', 'pkg.tar.gz', '', False, False),
     (b'DIST pkg-node_modules.tar.xz 10 BLAKE2B aa SHA512 bb\n', 'pkg.tar.gz', '1.1.0', False, True),
     (b'DIST pkg-1.0.0.AppImage 10 BLAKE2B aa SHA512 bb\n', 'pkg-1.0.0.AppImage', '', False, True),
+    (b'DIST other-1.0.0-node_modules.tar.xz 10 BLAKE2B aa SHA512 bb\n', 'pkg-1.0.0.tar.gz', '',
+     False, True),
 ])
 @pytest.mark.asyncio
 async def test_do_main_revision_retains_recorded_archive(mocker: MockerFixture, tmp_path: Path,
@@ -1547,6 +1549,64 @@ async def test_do_main_revision_retains_recorded_archive(mocker: MockerFixture, 
     assert mock_remove_nodejs_url.called is regenerated
     assert mock_update_nodejs_ebuild.called is regenerated
     assert 'Invalid extension.' not in caplog.messages
+
+
+@pytest.mark.asyncio
+async def test_do_main_revision_retains_recorded_crates_archive(mocker: MockerFixture,
+                                                                tmp_path: Path,
+                                                                mock_settings: Mock) -> None:
+    cat = 'cat'
+    pkg = 'pkg'
+    cp = f'{cat}/{pkg}'
+    ebuild_path = tmp_path / f'{cat}/{pkg}/{pkg}-1.0.0.ebuild'
+    ebuild_path.parent.mkdir(parents=True)
+    ebuild_path.write_text('SHA="1234567"\n', encoding='utf-8')
+    mock_settings.auto_update_flag = True
+    mock_settings.crates_packages = {cp: True}
+    mock_settings.crates_mode = {}
+    mock_settings.dist_force_upload_flag = False
+    mocker.patch('livecheck.main.get_old_sha', return_value='1234567')
+    mocker.patch('livecheck.main.remove_leading_zeros', side_effect=lambda v: v)
+    mocker.patch('livecheck.main.compare_versions', return_value=True)
+    mocker.patch('livecheck.main.catpkg_catpkgsplit', return_value=(cp, cat, pkg, '1.0.0-r1'))
+    versions = {'1.0.0': ('1.0.0', 'r0'), '1.0.0-r1': ('1.0.0', 'r1')}
+    mocker.patch('livecheck.main.catpkgsplit2',
+                 side_effect=lambda atom: (cat, pkg, *versions[atom.removeprefix(f'{cp}-')]))
+    mocker.patch('livecheck.main.str_version', side_effect=lambda v, _: v)
+    mocker.patch('livecheck.main.digest_ebuild', return_value=True)
+    mocker.patch('livecheck.main.get_fetch_map',
+                 new_callable=mocker.AsyncMock,
+                 return_value={'pkg-1.0.0.tar.gz': ()})
+    mocker.patch('livecheck.main.is_sha', return_value=True)
+    mocker.patch('livecheck.main.process_submodules', side_effect=lambda *a, **_: a[1])
+    mocker.patch('livecheck.main.execute_hooks')
+    mock_anyio_path_instance = mocker.AsyncMock()
+    mock_anyio_path_instance.read_text = mocker.AsyncMock(return_value='SHA="1234567"\n')
+    mock_anyio_path_instance.write_text = mocker.AsyncMock()
+    mock_anyio_path_instance.exists = mocker.AsyncMock(return_value=True)
+    mock_anyio_path_instance.read_bytes = mocker.AsyncMock(
+        return_value=b'DIST pkg-1.0.0-crates.tar.xz 10 BLAKE2B aa SHA512 bb\n')
+    mocker.patch('livecheck.main.AnyioPath', return_value=mock_anyio_path_instance)
+    mocker.patch('livecheck.main.get_aux',
+                 new_callable=mocker.AsyncMock,
+                 return_value=['https://homepage'])
+    mock_async_proc = mocker.AsyncMock()
+    mock_async_proc.wait = mocker.AsyncMock(return_value=0)
+    mocker.patch('livecheck.main.asyncio.create_subprocess_exec', return_value=mock_async_proc)
+    mock_remove_crates_url = mocker.patch('livecheck.main.remove_crates_url')
+    mock_update_crates_ebuild = mocker.patch('livecheck.main.update_crates_ebuild')
+    await do_main(cat=cat,
+                  ebuild_version='1.0.0',
+                  hash_date='',
+                  hook_dir=None,
+                  last_version='',
+                  pkg=pkg,
+                  search_dir=tmp_path,
+                  settings=mock_settings,
+                  top_hash='abcdef1',
+                  url='https://example.com')
+    mock_remove_crates_url.assert_not_called()
+    mock_update_crates_ebuild.assert_not_called()
 
 
 @pytest.mark.asyncio
