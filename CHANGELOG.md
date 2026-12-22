@@ -10,6 +10,8 @@ and this project adheres to
 
 ## [unreleased]
 
+## [0.4.1] - 2026-12-22
+
 ### Fixed
 
 - When livecheck could not write the new ebuild (for example, when another user was the owner of
@@ -19,9 +21,10 @@ and this project adheres to
   in the pass. The previous ebuild is now restored, as after a failed digest.
 - A revision bump in the `version` archive mode built each dependency archive again under the name
   of the published archive (`${P}-<suffix>`). The new archive could differ from the published one
-  (`npm install` without a lockfile resolves newer dependencies), and `Manifest` then recorded a
+  (`npm install` without a lockfile resolved newer dependencies), and `Manifest` then recorded a
   checksum that the published file did not match. On a revision bump, livecheck now retains an
-  archive that `Manifest` records for the version, and `--dist-force-upload` builds it again.
+  archive that `Manifest` records for the version, and `--dist-force-upload` builds the archive
+  again.
 
 ## [0.4.0] - 2026-12-15
 
@@ -528,7 +531,8 @@ and this project adheres to
 
 - When multiple ebuilds are in the same directory, only the latest one will be considered for updating.
 
-[unreleased]: https://github.com/Tatsh/livecheck/compare/v0.4.0...HEAD
+[unreleased]: https://github.com/Tatsh/livecheck/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/Tatsh/livecheck/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Tatsh/livecheck/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Tatsh/livecheck/compare/v0.2.8...v0.3.0
 [0.2.8]: https://github.com/Tatsh/livecheck/compare/v0.2.7...v0.2.8
